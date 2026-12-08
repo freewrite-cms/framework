@@ -1,0 +1,45 @@
+---
+/**
+ * @inkform/astro/components/Content.astro — one MDX body, rendered with the
+ * framework's pipeline and kit, for a site's own pages (see ../blog.ts).
+ *
+ *   <Content post={post} />                   a post from getBlogPosts()
+ *   <Content source={mdx} class="my-prose" />  any MDX body, frontmatter removed
+ *
+ * Prints the `.fw-prose` HTML, a `<style>` with the rules for the inline
+ * styles moved out of it (Shiki colors), and a script only when the body
+ * needs one: the kit's for tabs, code groups and subscribe forms, the diagram
+ * renderer for Mermaid when the `mermaid` option is on. A post of plain
+ * Markdown and code ships no JavaScript.
+ *
+ * Loads `@inkform/framework/prose.css` (content styles, no reset) and the
+ * integration's `theme` and `customCss`.
+ */
+import '@inkform/framework/prose.css';
+import 'virtual:@inkform/astro/user-css';
+import config from 'virtual:@inkform/astro/config';
+import type { BlogPost } from '@inkform/framework/content';
+import { renderContent } from '../runtime/blog';
+import { cspHash } from '../runtime/csp';
+import KitScript from './KitScript.astro';
+import MermaidScript from './MermaidScript.astro';
+
+export type Props = { class?: string } & ({ post: BlogPost; source?: never } | { source: string; post?: never });
+
+const { post, source, class: className } = Astro.props;
+const body = post ?? source;
+if (body === undefined) throw new Error('<Content> needs a `post` or a `source` prop.');
+
+const rendered = await renderContent(body, className);
+if (config.csp && rendered.css) Astro.csp?.insertStyleHash(await cspHash(rendered.css, config.cspAlgorithm));
+const diagrams = config.mermaid && rendered.diagrams;
+if (config.csp && diagrams) {
+  Astro.csp?.insertStyleResource("'self'");
+  Astro.csp?.insertStyleResource("'unsafe-inline'");
+}
+---
+
+{rendered.css ? <style is:inline set:html={rendered.css} /> : null}
+<Fragment set:html={rendered.html} />
+{rendered.interactive ? <KitScript /> : null}
+{diagrams ? <MermaidScript /> : null}

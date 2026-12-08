@@ -72,6 +72,21 @@ describe('resolveOptions', () => {
     expect(resolveOptions({ theme: 'plain' }, host).theme).toBe('plain');
   });
 
+  it('serves docs by default', () => {
+    expect(resolveOptions({}, host).docs).toBe(true);
+  });
+
+  it('turns off search and llms.txt without docs, and leaves the site\'s own design alone', () => {
+    expect(resolveOptions({ docs: false }, host)).toMatchObject({ docs: false, search: false, llmsTxt: false, theme: 'plain' });
+    expect(resolveOptions({ docs: false, theme: 'galley' }, host).theme).toBe('galley');
+  });
+
+  it('refuses search or llms.txt asked for without docs', () => {
+    expect(() => resolveOptions({ docs: false, search: true }, host)).toThrow(/`search` needs docs pages/);
+    expect(() => resolveOptions({ docs: false, llmsTxt: true }, host)).toThrow(/`llmsTxt` needs docs pages/);
+    expect(resolveOptions({ docs: false, search: false, llmsTxt: false }, host).docs).toBe(false);
+  });
+
   it('carries the CSP settings through', () => {
     expect(resolveOptions({}, { ...host, csp: true, cspAlgorithm: 'SHA-384' })).toMatchObject({ csp: true, cspAlgorithm: 'SHA-384' });
   });

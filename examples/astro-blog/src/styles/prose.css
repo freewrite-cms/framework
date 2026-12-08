@@ -1,0 +1,8 @@
+/* The site's palette on the framework's tokens. Only .fw-* classes read them. */
+:root {
+  --fw-accent: #0b6bcb;
+}
+
+.post-body {
+  font-size: 1.0625rem;
+}

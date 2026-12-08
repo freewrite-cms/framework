@@ -9,6 +9,9 @@
  * the API Reference from the OpenAPI tab, blog and changelog when those
  * folders have entries, and llms.txt / llms-full.txt. After `astro build` it
  * indexes the docs pages with Pagefind.
+ *
+ * With `docs: false` it adds no routes: the site lists and renders blog posts
+ * in its own pages through `@inkform/astro/blog` and the `Content` component.
  */
 
 import { existsSync } from 'node:fs';
@@ -54,7 +57,11 @@ export default function inkform(options: InkformOptions = {}): AstroIntegration 
         });
 
         const docsJson = path.join(resolved.contentRoot, 'docs', 'docs.json');
-        if (!existsSync(docsJson) && !existsSync(path.join(resolved.contentRoot, 'docs', 'freewrite.json'))) {
+        if (
+          resolved.docs &&
+          !existsSync(docsJson) &&
+          !existsSync(path.join(resolved.contentRoot, 'docs', 'freewrite.json'))
+        ) {
           throw new InkformOptionsError(
             `${PACKAGE}: no docs.json at ${docsJson}. Set the \`contentRoot\` option to the folder that holds docs/docs.json.`,
           );
@@ -67,11 +74,15 @@ export default function inkform(options: InkformOptions = {}): AstroIntegration 
           throw new InkformOptionsError(`${PACKAGE}: the \`components\` module was not found: ${resolved.components}`);
         }
 
-        injectRoute({
-          pattern: docsRoutePattern(resolved.base),
-          entrypoint: srcFile('routes', 'page.astro'),
-          prerender: true,
-        });
+        // Without docs the site renders posts in its own pages (see ./blog.ts),
+        // so nothing is mounted.
+        if (resolved.docs) {
+          injectRoute({
+            pattern: docsRoutePattern(resolved.base),
+            entrypoint: srcFile('routes', 'page.astro'),
+            prerender: true,
+          });
+        }
         if (resolved.llmsTxt) {
           injectRoute({ pattern: `${resolved.base}/llms.txt`, entrypoint: srcFile('routes', 'llms.txt.ts'), prerender: true });
           injectRoute({
@@ -100,7 +111,11 @@ export default function inkform(options: InkformOptions = {}): AstroIntegration 
           },
         });
 
-        logger.debug(`docs at ${resolved.base || '/'} from ${resolved.contentRoot}`);
+        logger.debug(
+          resolved.docs
+            ? `docs at ${resolved.base || '/'} from ${resolved.contentRoot}`
+            : `no docs routes; blog and MDX from ${resolved.contentRoot}`,
+        );
       },
 
       'astro:build:done': async ({ dir, logger }) => {

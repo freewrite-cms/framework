@@ -27,6 +27,11 @@ export interface PageRendererOptions extends SiteComponentOptions {
   rewriteSrc?: HrefRewriter;
 }
 
+/** Whether rendered HTML has a component the kit's browser script wires up (see ../client/kit.ts). */
+export function needsKitScript(html: string): boolean {
+  return /\bfw-(?:tabs|codegroup)\b|data-fw-subscribe/.test(html);
+}
+
 /** Renders a React tree to an HTML string, waiting for async components (OperationPage, ApiLink). */
 export async function renderToHtml(node: ReactNode, idPrefix: string): Promise<string> {
   const { prelude } = await prerender(node, { identifierPrefix: idPrefix });
@@ -40,11 +45,15 @@ export class PageRenderer {
 
   constructor(private readonly options: PageRendererOptions) {}
 
-  /** An MDX body (frontmatter already removed) as HTML, inside `.fw-prose`. */
-  async mdx(source: string, extra: Record<string, MdxComponent> = {}): Promise<string> {
+  /**
+   * An MDX body (frontmatter already removed) as HTML, inside `.fw-prose`.
+   * `className` is added to that wrapper's classes.
+   */
+  async mdx(source: string, extra: Record<string, MdxComponent> = {}, className?: string): Promise<string> {
     const components = mdxComponents({ ...siteComponents(this.options), ...this.options.components, ...extra });
     const element = await compileMdx(source, components);
-    const html = await renderToHtml(createElement('div', { className: 'fw-prose' }, element), this.nextPrefix());
+    const wrapper = className ? `fw-prose ${className}` : 'fw-prose';
+    const html = await renderToHtml(createElement('div', { className: wrapper }, element), this.nextPrefix());
     return this.styles.extract(html, { href: this.options.rewriteHref, src: this.options.rewriteSrc });
   }
 

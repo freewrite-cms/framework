@@ -3,6 +3,28 @@
 Versions track `packages/astro/package.json`. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] — 2026-12-08
+
+### Added
+
+- `docs` option. `docs: false` is for a site that only wants Inkform's blog
+  in its own pages: no `docs/docs.json` is needed and no routes are added.
+  `search` and `llmsTxt` are off with it (turning either on is an error), and
+  `theme` defaults to `'plain'` so the site's own design isn't repainted.
+- `@inkform/astro/blog`: `getBlogPosts()`, `getBlogPost(slug)` and
+  `renderContent(postOrMdx, className?)`, for listing and rendering posts in
+  a site's own pages, with docs on or off.
+- `@inkform/astro/components/Content.astro`: prints one MDX body through the
+  framework's pipeline and kit, with its moved inline styles. It loads the
+  kit's script only when the body has tabs, a code group or a subscribe form,
+  so a plain post ships no JavaScript.
+- `examples/astro-blog`: a static, blog-only site built with the above. Its
+  build checks the output.
+
+### Changed
+
+- `PageRenderer.mdx()` takes an optional class for the `.fw-prose` wrapper.
+
 ## [0.2.0] — 2026-10-27
 
 ### Fixed

@@ -3,7 +3,7 @@ import { headingsFromHtml } from './headings';
 import { docsLinkRewriter } from './inline-styles';
 import { createElement, forwardRef, memo, type ReactNode } from 'react';
 import { userComponents } from './mdx-components';
-import { PageRenderer } from './render';
+import { needsKitScript, PageRenderer } from './render';
 import { createLinker } from './routes';
 import type { ApiOperation } from '@inkform/framework/openapi';
 
@@ -133,6 +133,18 @@ describe('PageRenderer.mdx', () => {
     const html = await renderer().mdx('<NewsletterCTA projectId="p1" apiBaseUrl="https://api.x.dev/" />');
     expect(html).toContain('data-endpoint="https://api.x.dev/api/newsletter/subscribe"');
     expect(html).toContain('data-project-id="p1"');
+  });
+
+  it('adds a class to the prose wrapper when asked', async () => {
+    expect(await renderer().mdx('Hi', {}, 'post-body')).toContain('<div class="fw-prose post-body">');
+    expect(await renderer().mdx('Hi')).toContain('<div class="fw-prose">');
+  });
+
+  it('flags only the bodies whose components need the kit script', async () => {
+    expect(needsKitScript(await renderer().mdx('# Title\n\n```ts\nconst a = 1;\n```\n\n<Note>n</Note>'))).toBe(false);
+    expect(needsKitScript(await renderer().mdx('<Tabs><Tab title="A">a</Tab></Tabs>'))).toBe(true);
+    expect(needsKitScript(await renderer().mdx('<CodeGroup>\n```bash npm\nnpm i x\n```\n</CodeGroup>'))).toBe(true);
+    expect(needsKitScript(await renderer().mdx('<NewsletterCTA projectId="p1" />'))).toBe(true);
   });
 
   it('feeds a TOC whose anchors match the rendered ids, repeats included', async () => {

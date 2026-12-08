@@ -1,0 +1,26 @@
+{
+  "name": "@inkform/example-astro-blog",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A static Astro site that renders Inkform's blog inside its own layout, with no docs: @inkform/astro with docs: false.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/check-build.mjs",
+    "preview": "astro preview",
+    "typecheck": "astro check"
+  },
+  "dependencies": {
+    "@inkform/astro": "^0.3.0",
+    "astro": "7.4.2",
+    "cookie": "^2.0.1",
+    "react": "19.2.1",
+    "react-dom": "19.2.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@types/react": "^19",
+    "typescript": "^5"
+  }
+}
