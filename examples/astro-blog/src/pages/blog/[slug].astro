@@ -1,0 +1,19 @@
+---
+import { getBlogPosts, type BlogPost } from '@inkform/astro/blog';
+import Content from '@inkform/astro/components/Content.astro';
+import Site from '../../layouts/Site.astro';
+
+export async function getStaticPaths() {
+  return (await getBlogPosts()).map((post) => ({ params: { slug: post.slug }, props: { post } }));
+}
+
+const { post } = Astro.props as { post: BlogPost };
+---
+
+<Site title={post.title} description={post.description}>
+  <article>
+    <h1>{post.title}</h1>
+    <p><time datetime={post.date}>{post.date}</time> · {post.readingTime} min read</p>
+    <Content post={post} class="post-body" />
+  </article>
+</Site>

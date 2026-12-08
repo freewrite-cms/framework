@@ -10,6 +10,10 @@ The pages are the same as the Next.js themes': the MDX goes through
 its `fw-*` classes and `--fw-*` tokens. React renders that kit at build time;
 the browser gets plain HTML and a few small scripts, and no React.
 
+Only want the blog? With `docs: false` the integration adds no routes, and
+your own pages list and render posts inside your own layout: see
+[Blog in your own pages](#blog-in-your-own-pages).
+
 ## What it adds
 
 | Route | What |
@@ -72,11 +76,12 @@ content/
 
 | Option | Default | What it does |
 | --- | --- | --- |
+| `docs` | `true` | Serve docs pages and the routes above. `false` for a site that only renders Inkform's blog in its own pages: no docs.json, no routes, `search` and `llmsTxt` off, `theme` defaults to `'plain'`. See [Blog in your own pages](#blog-in-your-own-pages). |
 | `base` | `'/docs'` | Where the routes are mounted. `'/'` makes the docs the whole site. |
 | `publicBase` | `base` | The path prefix readers see in links, when something in front of the site serves the docs from another place (see [Host mode](#serve-the-docs-from-their-own-host)). Astro's own `base` is added for you. |
 | `contentRoot` | `'./content'` | The folder holding `docs/docs.json`, relative to the project root. |
 | `theme` | `'galley'` | `'galley'`, `'plain'` (the framework's neutral tokens), or a path to your own CSS file of `--fw-*` overrides. |
-| `customCss` | `[]` | More CSS files to load on docs pages, after the theme. |
+| `customCss` | `[]` | More CSS files to load after the theme, on docs pages and with the `Content` component. |
 | `components` | none | A module of your own MDX components, relative to the project root (see [Your own components](#your-own-components)). |
 | `search` | `true` | Build a Pagefind index after `astro build` and show the search dialog. |
 | `mermaid` | `false` | Draw ```` ```mermaid ```` fences as diagrams in the browser. Needs `npm install mermaid`. Off, they show their source. |
@@ -152,6 +157,60 @@ Links in content written from the site root, the way content for a Next.js
 theme is (`[Quickstart](/quickstart)`), get the docs base added when they point
 at a docs page. See [Astro's `base` and `trailingSlash`](#astros-base-and-trailingslash)
 for the rest.
+
+## Blog in your own pages
+
+The blog pages the integration adds live under `base` in Inkform's docs
+layout. A site that wants its posts at its own URLs, in its own header and
+footer, renders them itself with two exports:
+
+- `@inkform/astro/blog`: `getBlogPosts()` (live posts, newest first, in the
+  framework's `BlogPost` shape), `getBlogPost(slug)`, and
+  `renderContent(postOrMdx, className?)` for the HTML and its stylesheet.
+- `@inkform/astro/components/Content.astro`: prints one body, rendered with
+  the framework's pipeline and kit (GFM, Shiki, callouts, tabs, steps, your
+  `components`), inside `.fw-prose`.
+
+```ts
+// astro.config.ts: a site with no docs, only Inkform's blog
+inkform({ docs: false, contentRoot: './content', customCss: ['./src/styles/prose.css'] });
+```
+
+```astro
+---
+// src/pages/blog/[slug].astro
+import { getBlogPosts, type BlogPost } from '@inkform/astro/blog';
+import Content from '@inkform/astro/components/Content.astro';
+import Layout from '../../layouts/Layout.astro';
+
+export async function getStaticPaths() {
+  return (await getBlogPosts()).map((post) => ({ params: { slug: post.slug }, props: { post } }));
+}
+const { post } = Astro.props as { post: BlogPost };
+---
+
+<Layout title={post.title} description={post.description}>
+  <h1>{post.title}</h1>
+  <Content post={post} class="my-prose" />
+</Layout>
+```
+
+- Posts come from `<contentRoot>/blog/*.mdx`, the same files and frontmatter
+  as the Next.js themes. Drafts, and scheduled posts dated after today, are
+  left out.
+- `Content` loads `@inkform/framework/prose.css` (content styles with no
+  global reset), then `theme` and `customCss`. Map your palette onto the
+  `--fw-*` tokens there.
+- A body of Markdown, code and callouts ships no JavaScript. Tabs, code
+  groups and subscribe forms bring in the kit's small script, on that page
+  only; Mermaid diagrams the renderer, when `mermaid` is on.
+- Shiki's colors are moved out of `style` attributes into a `<style>` printed
+  with the body, and registered with Astro's CSP when `security.csp` is on.
+- With docs on, the same exports work too, and `<ApiLink>` and links to docs
+  pages resolve as they do in docs.
+
+[`examples/astro-blog`](../../examples/astro-blog) is a complete static site
+built this way.
 
 ## Changelog
 

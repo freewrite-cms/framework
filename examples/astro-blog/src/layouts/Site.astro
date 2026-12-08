@@ -1,0 +1,35 @@
+---
+/** The site's own layout: Inkform only renders the post bodies inside it. */
+interface Props {
+  title: string;
+  description?: string | null;
+}
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description ? <meta name="description" content={description} /> : null}
+  </head>
+  <body>
+    <header class="site-header"><a href="/">Example blog</a></header>
+    <main class="site-main"><slot /></main>
+  </body>
+</html>
+
+<style is:global>
+  body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+  }
+  .site-header,
+  .site-main {
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 1rem;
+  }
+</style>

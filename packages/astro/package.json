@@ -1,7 +1,7 @@
 {
   "name": "@inkform/astro",
-  "version": "0.2.0",
-  "description": "Astro integration for @inkform/framework: serve a folder of MDX docs, a native OpenAPI reference, llms.txt and Pagefind search from any Astro 7 site.",
+  "version": "0.3.0",
+  "description": "Astro integration for @inkform/framework: serve a folder of MDX docs, a native OpenAPI reference, llms.txt and Pagefind search from any Astro 7 site, or render Inkform's blog inside your own pages.",
   "license": "MIT",
   "author": "Charan",
   "type": "module",
@@ -61,6 +61,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./blog": "./src/blog.ts",
+    "./components/Content.astro": "./src/components/Content.astro",
     "./themes/galley.css": "./src/themes/galley.css",
     "./package.json": "./package.json"
   },

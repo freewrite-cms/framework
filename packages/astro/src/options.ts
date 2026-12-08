@@ -9,6 +9,19 @@ import path from 'node:path';
 
 export interface InkformOptions {
   /**
+   * Serve docs pages. Default `true`: the integration reads
+   * `docs/docs.json` and adds the docs, API Reference, blog, changelog and
+   * llms.txt routes under `base`.
+   *
+   * `false` is for a site that only wants Inkform's blog (or MDX rendering)
+   * inside its own pages: no docs.json is needed and no routes are added.
+   * The site lists and renders posts with `@inkform/astro/blog` and
+   * `@inkform/astro/components/Content.astro`. `search` and `llmsTxt` are
+   * off, and `theme` defaults to `'plain'`, so the site's own design isn't
+   * repainted.
+   */
+  docs?: boolean;
+  /**
    * Where the docs are mounted in this Astro site. Every route the
    * integration adds lives under it; nothing is added at `/` unless you set
    * `base: '/'`. Default `'/docs'`.
@@ -34,7 +47,7 @@ export interface InkformOptions {
    * root) to your own CSS file of `--fw-*` token overrides.
    */
   theme?: 'galley' | 'plain' | (string & {});
-  /** More CSS files to load on docs pages after the theme, relative to the project root. */
+  /** More CSS files to load after the theme, on docs pages and with the `Content` component. Relative to the project root. */
   customCss?: string[];
   /**
    * A module of your own MDX components, relative to the project root, e.g.
@@ -87,6 +100,8 @@ export interface ResolvedOptions {
   publicBase: string;
   /** Absolute path of the content folder. */
   contentRoot: string;
+  /** Whether docs pages (and every injected route) are served. */
+  docs: boolean;
   /** `'galley'`, `'plain'`, or an absolute path to a CSS file. */
   theme: string;
   /** Absolute paths. */
@@ -128,7 +143,17 @@ export function resolveOptions(options: InkformOptions, host: HostConfig): Resol
   const publicBase =
     options.publicBase === undefined ? `${siteBase}${base}` : normalizeBase(options.publicBase, 'publicBase');
 
-  const theme = options.theme ?? 'galley';
+  const docs = options.docs ?? true;
+  if (!docs) {
+    // Both work off the docs pages, which a blog-only site doesn't have.
+    for (const key of ['search', 'llmsTxt'] as const) {
+      if (options[key]) {
+        throw new InkformOptionsError(`\`${key}\` needs docs pages, so it can't be on with \`docs: false\`.`);
+      }
+    }
+  }
+
+  const theme = options.theme ?? (docs ? 'galley' : 'plain');
   const isBuiltIn = (BUILT_IN_THEMES as readonly string[]).includes(theme);
 
   return {
@@ -136,12 +161,13 @@ export function resolveOptions(options: InkformOptions, host: HostConfig): Resol
     siteBase,
     publicBase,
     contentRoot: path.resolve(host.root, options.contentRoot ?? './content'),
+    docs,
     theme: isBuiltIn ? theme : path.resolve(host.root, theme),
     customCss: (options.customCss ?? []).map((file) => path.resolve(host.root, file)),
     components: options.components ? path.resolve(host.root, options.components) : null,
-    search: options.search ?? true,
+    search: docs && (options.search ?? true),
     mermaid: options.mermaid ?? false,
-    llmsTxt: options.llmsTxt ?? true,
+    llmsTxt: docs && (options.llmsTxt ?? true),
     credits: options.credits ?? false,
     trailingSlash: host.trailingSlash,
     csp: host.csp,
