@@ -22,10 +22,16 @@ npm run test:e2e --workspace=@inkform/example-astro-docs   # Playwright: builds,
   component (`<Screenshot>`), registered with the `components` option and
   styled by `src/styles/docs.css` through `customCss`.
 - `credits: true` turns on the "Built with Inkform" line under each page.
+- `titleTemplate` names the pages "Quickstart · Inkform on Astro docs", and
+  [`src/docs/DocsHead.astro`](./src/docs/DocsHead.astro), the `head` option,
+  prints Inkform's head tags plus one of its own and a docs-only script.
+- Page actions, `.md` copies and code copy buttons are on by default. With no
+  `site` set, the page actions take the page's URL from the browser.
 - [`e2e/docs.spec.ts`](./e2e/docs.spec.ts) checks that every page renders with
   no CSP violation, that tabs, code groups, accordions, the TOC, the theme
   toggle, the drawer, diagrams, the API sample pickers and Try It work, that
-  search finds pages, and that the docs pages load no React.
+  the page actions, code copy buttons and `.md` copies work, that search finds
+  pages, and that the docs pages load no React.
 
 `cookie` is a direct dependency only because of this monorepo's hoisting:
 another workspace puts an older `cookie` at the root, where Astro's server

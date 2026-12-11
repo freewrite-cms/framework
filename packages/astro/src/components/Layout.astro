@@ -5,6 +5,10 @@
  * under a CSP), sets the color scheme before first paint, and prints the
  * page's moved inline styles. Both inline elements register their hashes
  * with Astro's CSP when `security.csp` is on.
+ *
+ * The page's metadata (title, description, canonical and Open Graph tags) is
+ * printed by the head component: ./Head.astro, or the site's own from the
+ * `head` option, through `virtual:@inkform/astro/head`.
  */
 import '@inkform/framework/styles.css';
 import '../styles/astro.css';
@@ -12,9 +16,12 @@ import 'virtual:@inkform/astro/user-css';
 import config from 'virtual:@inkform/astro/config';
 import { themeInitScript } from '@inkform/framework/theme-toggle';
 import { cspHash } from '../runtime/csp';
+import SiteHead from 'virtual:@inkform/astro/head';
+import { headProps, type HeadOperation } from '../runtime/head';
 import type { Site } from '../runtime/site';
 import type { ActiveArea, NavGroup } from '../runtime/nav';
 import type { TocHeading } from '../runtime/headings';
+import type { RouteKind } from '../runtime/routes';
 import Shell from './Shell.astro';
 import SearchDialog from './SearchDialog.astro';
 
@@ -22,21 +29,47 @@ export interface Props {
   site: Site;
   /** Page title, without the site name. */
   title: string;
+  /** Plain text. */
   description?: string | null;
+  /** The route this page is, and its path below the docs base. */
+  kind: RouteKind;
+  path: string;
+  /** The operation an API operation page shows. */
+  operation?: HeadOperation | null;
   active: ActiveArea;
   sidebar: NavGroup[] | null;
   sidebarTitle?: string;
   toc?: TocHeading[] | null;
-  contentType: 'doc' | 'api' | 'blog' | 'changelog';
   /** Rules for the inline styles moved out of this page's rendered HTML. */
   pageCss?: string;
   /** The page has a Mermaid diagram to draw (see Prose.astro). */
   diagrams?: boolean;
 }
 
-const { site, title, description, active, sidebar, sidebarTitle, toc, contentType, pageCss = '', diagrams = false } = Astro.props;
-const name = site.config.name;
-const fullTitle = title && title !== name ? `${title} · ${name}` : name;
+const { site, title, description = null, kind, path, operation = null, active, sidebar, sidebarTitle, toc, pageCss = '', diagrams = false } =
+  Astro.props;
+const CONTENT_TYPE = {
+  doc: 'doc',
+  'api-index': 'api',
+  'api-operation': 'api',
+  'blog-index': 'blog',
+  'blog-post': 'blog',
+  changelog: 'changelog',
+} as const satisfies Record<RouteKind, 'doc' | 'api' | 'blog' | 'changelog'>;
+const contentType = CONTENT_TYPE[kind];
+const head = headProps({
+  title,
+  description,
+  kind,
+  path,
+  operation,
+  siteName: site.config.name,
+  site: config.site,
+  titleTemplate: config.titleTemplate,
+  markdown: config.markdown,
+  favicon: site.config.favicon ? site.asset(site.config.favicon) : null,
+  link: site.link,
+});
 
 // What this page needs from a CSP, on this page only:
 // - the hashes of its two inline elements;
@@ -63,9 +96,7 @@ if (config.csp) {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{fullTitle}</title>
-    {description ? <meta name="description" content={description} /> : null}
-    {site.config.favicon ? <link rel="icon" href={site.asset(site.config.favicon)} /> : null}
+    <SiteHead {...head} />
     <script is:inline set:html={themeInitScript} />
     {pageCss ? <style is:inline set:html={pageCss} /> : null}
   </head>

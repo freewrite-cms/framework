@@ -14,7 +14,7 @@ const meta = (date: string, minutes: number, author: string | null) =>
   [date, `${minutes} min read`, author].filter(Boolean).join(' · ');
 ---
 
-<Layout site={site} title="Blog" active={{ kind: 'blog' }} sidebar={null} contentType="blog">
+<Layout site={site} title="Blog" active={{ kind: 'blog' }} sidebar={null} kind="blog-index" path={BLOG_PATH}>
   <PageHeader title="Blog" />
   <ul class="fw-postlist">
     {

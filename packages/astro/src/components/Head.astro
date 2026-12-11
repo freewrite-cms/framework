@@ -1,0 +1,35 @@
+---
+/**
+ * @inkform/astro/components/Head.astro — a docs page's metadata in <head>:
+ * its <title>, description, canonical link, Markdown copy, favicon and Open
+ * Graph tags. The props are the page's `HeadProps` (../runtime/head.ts).
+ *
+ * The `head` option replaces this component with the site's own, which gets
+ * the same props. To keep these tags and add to them, render this one in it:
+ *
+ *   ---
+ *   import Head from '@inkform/astro/components/Head.astro';
+ *   import type { HeadProps } from '@inkform/astro';
+ *   type Props = HeadProps;
+ *   ---
+ *   <Head {...Astro.props} />
+ *   <meta name="twitter:site" content="@example" />
+ */
+import type { HeadProps } from '../runtime/head';
+
+export type Props = HeadProps;
+
+const { title, documentTitle, description, canonical, markdownUrl, siteName, favicon } = Astro.props;
+---
+
+<title>{documentTitle}</title>
+{description ? <meta name="description" content={description} /> : null}
+{canonical ? <link rel="canonical" href={canonical} /> : null}
+{markdownUrl ? <link rel="alternate" type="text/markdown" href={markdownUrl} /> : null}
+{favicon ? <link rel="icon" href={favicon} /> : null}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={siteName} />
+<meta property="og:title" content={title || siteName} />
+{description ? <meta property="og:description" content={description} /> : null}
+{canonical ? <meta property="og:url" content={canonical} /> : null}
+<meta name="twitter:card" content="summary" />

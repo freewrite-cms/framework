@@ -18,3 +18,10 @@ declare module 'virtual:@inkform/astro/components' {
   const components: Record<string, unknown>;
   export default components;
 }
+
+declare module 'virtual:@inkform/astro/head' {
+  /** The site's `head` component, or Inkform's Head.astro. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const Head: (props: import('./runtime/head').HeadProps) => any;
+  export default Head;
+}

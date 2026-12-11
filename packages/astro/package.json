@@ -63,6 +63,7 @@
     ".": "./src/index.ts",
     "./blog": "./src/blog.ts",
     "./components/Content.astro": "./src/components/Content.astro",
+    "./components/Head.astro": "./src/components/Head.astro",
     "./themes/galley.css": "./src/themes/galley.css",
     "./package.json": "./package.json"
   },

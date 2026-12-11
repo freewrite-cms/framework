@@ -22,7 +22,9 @@ your own pages list and render posts inside your own layout: see
 | `<base>/<api-tab>` and `<base>/<api-tab>/operations/<operationId>` | The API Reference, when a docs.json tab has `openapi` (`<api-tab>` is the tab's label, slugified: `api-reference`) |
 | `<base>/blog`, `<base>/blog/<slug>` | When `content/blog/` has published posts |
 | `<base>/changelog` | When `content/changelog/` has entries (see [Changelog](#changelog)) |
-| `<base>/llms.txt`, `<base>/llms-full.txt` | The [llms.txt](https://llmstxt.org) index (its links match the pages', `base` and trailing slash included) and the full corpus |
+| `<base>/<page>.md` | Every page as Markdown, at its URL plus `.md`: `<base>/index.md` for the docs home, `<base>/quickstart.md`, API operations, blog posts and changelog entries (`<base>/changelog/<entry>.md`). See [Page actions and Markdown copies](#page-actions-and-markdown-copies) |
+| `<base>/llms.txt`, `<base>/llms-full.txt` | The [llms.txt](https://llmstxt.org) index (its links match the pages', `base` and trailing slash included, and are absolute when [`site`](#page-metadata) is known) and the full corpus |
+| `<base>/sitemap.xml`, `<base>/robots.txt` | Only with the `sitemap` and `robotsTxt` options |
 | `<base>/_pagefind/` | The search index, written after `astro build` |
 
 Every route is prerendered, including in an `output: 'server'` app, so the
@@ -87,6 +89,14 @@ content/
 | `mermaid` | `false` | Draw ```` ```mermaid ```` fences as diagrams in the browser. Needs `npm install mermaid`. Off, they show their source. |
 | `llmsTxt` | `true` | Serve `llms.txt` and `llms-full.txt`. |
 | `credits` | `false` | Show a small "Built with Inkform" link, to the [Inkform repository](https://github.com/inkform-dev/framework), under every docs page. |
+| `site` | Astro's `site` | The origin readers reach the docs at (`'https://docs.example.com'`), for canonical links, `og:url`, absolute `llms.txt` links and the sitemap. Defaults to the origin of Astro's own `site` unless `publicBase` is set. See [Page metadata](#page-metadata). |
+| `titleTemplate` | `'%s · <name>'` | The `<title>` of a docs page, `%s` being the page's title. |
+| `head` | Inkform's | An Astro component that prints the docs pages' `<head>` metadata in place of Inkform's, or adds to it. See [Your own head component](#your-own-head-component). |
+| `pageActions` | `true` | "Copy Markdown" and the "Open" menu under each doc page's title. `{ mcpUrl }` adds the editor installs of your MCP server. See [Page actions and Markdown copies](#page-actions-and-markdown-copies). |
+| `markdown` | `true` | Serve every page as Markdown at its URL plus `.md`. |
+| `codeCopy` | `true` | A Copy button on the code blocks in docs pages. |
+| `sitemap` | `false` | Serve `<base>/sitemap.xml`. Needs `site`. |
+| `robotsTxt` | `false` | Serve `<base>/robots.txt`, for docs at the root of their own host. `{ disallow: ['/api/'] }` keeps crawlers out of paths. |
 
 ## Components
 
@@ -157,6 +167,154 @@ Links in content written from the site root, the way content for a Next.js
 theme is (`[Quickstart](/quickstart)`), get the docs base added when they point
 at a docs page. See [Astro's `base` and `trailingSlash`](#astros-base-and-trailingslash)
 for the rest.
+
+## Page metadata
+
+Every docs page prints its `<title>`, description, favicon and Open Graph
+tags (`og:type`, `og:site_name`, `og:title`, `og:description`,
+`twitter:card`), and a `<link rel="alternate" type="text/markdown">` to its
+Markdown copy. With [`site`](#options) known it adds the canonical link and
+`og:url`:
+
+```ts
+inkform({
+  base: '/docs',
+  publicBase: '',                   // docs.example.com/<page> is served from /docs/<page>
+  site: 'https://docs.example.com', // so absolute URLs are on the docs host
+  titleTemplate: '%s · Example docs',
+});
+```
+
+```html
+<title>Quickstart · Example docs</title>
+<link rel="canonical" href="https://docs.example.com/quickstart" />
+<link rel="alternate" type="text/markdown" href="https://docs.example.com/quickstart.md" />
+<meta property="og:url" content="https://docs.example.com/quickstart" />
+```
+
+- The page's title is its docs.json title, an operation's summary, or the
+  tab's label on the API Reference. A page whose title is docs.json's `name`
+  gets the name alone.
+- The description is a doc page's or post's frontmatter `description`. On the
+  API Reference it's the first paragraph of the spec's `info.description` (or
+  the operation's `description`) as plain text; the page itself renders the
+  whole description as Markdown.
+- `site` is an origin only. The path readers see comes from `publicBase` (and
+  Astro's `base`), the same as every link.
+- Without `site`, Astro's own `site` is used when the docs links are the ones
+  Astro serves them at (`publicBase` left alone). With a custom `publicBase`,
+  set `site` yourself, or pages print no canonical link and `llms.txt` links
+  stay root-relative.
+
+### Your own head component
+
+`head` replaces the component that prints those tags. It gets the page's
+details as props, typed `HeadProps`:
+
+| Prop | What |
+| --- | --- |
+| `title`, `documentTitle` | The page's own title, and the `<title>` from `titleTemplate` |
+| `description` | Plain text, or `null` |
+| `kind` | `doc`, `api-index`, `api-operation`, `blog-index`, `blog-post` or `changelog` |
+| `path` | The page below the docs base: `''` for the home, `quickstart`, `api-reference/operations/list-plants` |
+| `href`, `canonical` | The page's link, and its absolute URL on `site` (or `null`) |
+| `markdownUrl` | Its `.md` copy, or `null` |
+| `operation` | `{ operationId, method, path, summary }` on an operation page, else `null` |
+| `siteName`, `site`, `favicon` | docs.json's `name`, the `site` option, docs.json's favicon as the browser requests it |
+
+To keep Inkform's tags and add your own, render its `Head` in yours. A
+`<script>` here runs on docs pages only:
+
+```ts
+inkform({ head: './src/docs/DocsHead.astro' });
+```
+
+```astro
+---
+// src/docs/DocsHead.astro
+import Head from '@inkform/astro/components/Head.astro';
+import type { HeadProps } from '@inkform/astro';
+
+type Props = HeadProps;
+---
+
+<Head {...Astro.props} />
+<meta name="twitter:site" content="@example" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+<script>
+  import './docs-analytics';
+</script>
+```
+
+Leave `<Head>` out to write every tag yourself: your own titles for some
+pages, descriptions for operations. The color-scheme script and the page's
+stylesheet aren't part of it; they're always printed.
+
+### Sitemap and robots.txt
+
+For docs on their own host, `sitemap: true` serves `<base>/sitemap.xml` with
+every page's URL on `site`, and `robotsTxt` serves `<base>/robots.txt`,
+naming the sitemap:
+
+```ts
+inkform({
+  base: '/docs',
+  publicBase: '',
+  site: 'https://docs.example.com',
+  sitemap: true,
+  robotsTxt: { disallow: ['/api/'] },
+});
+```
+
+```
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://docs.example.com/sitemap.xml
+```
+
+Docs under a path of a bigger site belong in that site's sitemap (for
+example with `@astrojs/sitemap`), so both are off by default.
+
+## Page actions and Markdown copies
+
+Under each doc page's title, as in the Next.js themes:
+
+- **Copy Markdown** copies the page's Markdown copy, `<page>.md`.
+- **Open** lists "View as Markdown", then links that ask ChatGPT, Claude,
+  Google, Perplexity or Grok about the page, and commands to copy for Claude
+  Code, Codex, OpenCode and Antigravity (`claude "Read https://… and help me
+  understand it"`).
+
+The menu is HTML from the build, opened and closed by a small script, with
+the framework's `fw-page-action*` markup and styles. The prompts carry the
+page's absolute URL: from `site` when it's known, otherwise from the
+browser's address bar.
+
+If your docs have an MCP server (`@inkform/framework/mcp` in an API route,
+say), name it to add **Open in Cursor** and **Open in VS Code**, which install
+it into the reader's editor:
+
+```ts
+inkform({ pageActions: { mcpUrl: '/api/mcp', mcpName: 'Example docs' } });
+```
+
+`pageActions: false` leaves them out. The Markdown copies are separate
+(`markdown: false` turns them off, and the actions lose their Markdown
+entries). Each `.md` file is the page as the framework's `buildMarkdownPage()`
+writes it: a `# title`, the description, and the content with components
+reduced to Markdown. Operations get their parameters, request body and
+responses. Serve `.md` files as `text/markdown` if your host doesn't.
+
+### Copy buttons on code
+
+Every code block in the docs content gets a Copy button in its corner, shown
+on hover and focus (always on touch screens). Code inside an element with
+`data-fw-no-copy` is left alone, for a component of yours with its own button.
+`codeCopy: false` turns them off. The API Reference's request samples have
+their own.
 
 ## Blog in your own pages
 
@@ -398,6 +556,10 @@ inkform({
 });
 ```
 
+Set `site` to the docs host, so canonical links, `llms.txt` and the page
+actions' prompts use it rather than the main host (see
+[Page metadata](#page-metadata)).
+
 Because the pages are prerendered, the mapping has to reach the static files:
 a platform rewrite (`docs.example.com/:path*` → `/docs/:path*`), or middleware
 that fetches `/docs/<path>` for requests on the docs host. A middleware
@@ -440,8 +602,8 @@ the build has to run in Node, as it does with these two adapters.
 - The shell (header, sidebar, TOC, pagination, breadcrumbs) is Astro
   components with the framework's markup and classes.
 - Scripts in the browser: the drawer, theme toggle and TOC highlight; tabs and
-  code groups; search; the API sample pickers and Try It; diagrams. Each page
-  loads only the ones it uses.
+  code groups; code copy buttons; page actions; search; the API sample pickers
+  and Try It; diagrams. Each page loads only the ones it uses.
 - `@inkform/framework` and this package ship TypeScript source, which Astro
   compiles. Nothing to configure.
 
@@ -453,7 +615,7 @@ the build has to run in Node, as it does with these two adapters.
   render as its small placeholder, as in the Next.js themes.
 - No Ask AI box and no MCP route. Both need a server route with an API key;
   the framework's `@inkform/framework/ai` and `/mcp` work in an Astro API route
-  if you want them.
+  if you want them. `pageActions.mcpUrl` then adds the editor installs.
 - A code block title is `title="…"` in the fence's meta (```` ```bash title="npm" ````),
   as rehype-pretty-code reads it.
 

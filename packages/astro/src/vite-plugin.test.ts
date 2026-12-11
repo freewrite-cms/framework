@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { resolveOptions } from './options';
-import { inkformVitePlugin, VIRTUAL_COMPONENTS, VIRTUAL_CONFIG, VIRTUAL_MERMAID, VIRTUAL_USER_CSS, virtualModuleSource } from './vite-plugin';
+import {
+  inkformVitePlugin,
+  VIRTUAL_COMPONENTS,
+  VIRTUAL_CONFIG,
+  VIRTUAL_HEAD,
+  VIRTUAL_MERMAID,
+  VIRTUAL_USER_CSS,
+  virtualModuleSource,
+} from './vite-plugin';
 
 const options = resolveOptions({}, { root: '/site', siteBase: '/', trailingSlash: 'ignore', csp: false });
-const input = { options, css: ['/pkg/themes/galley.css', '/site/fonts.css'], mermaidClient: '/pkg/client/mermaid.ts' };
+const input = {
+  options,
+  css: ['/pkg/themes/galley.css', '/site/fonts.css'],
+  mermaidClient: '/pkg/client/mermaid.ts',
+  headComponent: '/pkg/components/Head.astro',
+};
 
 describe('virtual modules', () => {
   it('serves the resolved options', () => {
@@ -29,10 +42,17 @@ describe('virtual modules', () => {
     );
   });
 
+  it('serves Inkform’s head component, or the site’s from the `head` option', () => {
+    expect(virtualModuleSource(VIRTUAL_HEAD, input)).toBe('export { default } from "/pkg/components/Head.astro";');
+    const on = { ...input, options: { ...options, head: '/site/src/DocsHead.astro' } };
+    expect(virtualModuleSource(VIRTUAL_HEAD, on)).toBe('export { default } from "/site/src/DocsHead.astro";');
+  });
+
   it('resolves only its own ids', () => {
     const plugin = inkformVitePlugin(input) as unknown as { resolveId: (id: string) => string | undefined };
     expect(plugin.resolveId(VIRTUAL_CONFIG)).toBe(`\0${VIRTUAL_CONFIG}`);
     expect(plugin.resolveId(VIRTUAL_COMPONENTS)).toBe(`\0${VIRTUAL_COMPONENTS}`);
+    expect(plugin.resolveId(VIRTUAL_HEAD)).toBe(`\0${VIRTUAL_HEAD}`);
     expect(plugin.resolveId('react')).toBeUndefined();
   });
 });

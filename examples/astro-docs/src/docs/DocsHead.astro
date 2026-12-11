@@ -1,0 +1,18 @@
+---
+/**
+ * The docs pages' <head> metadata (the integration's `head` option): Inkform's
+ * own tags, plus one of this site's and a script that runs on docs pages
+ * only. The host's own pages never load either.
+ */
+import Head from '@inkform/astro/components/Head.astro';
+import type { HeadProps } from '@inkform/astro';
+
+type Props = HeadProps;
+---
+
+<Head {...Astro.props} />
+<meta name="docs-page-kind" content={Astro.props.kind} />
+
+<script>
+  document.documentElement.dataset.docsHead = 'ready';
+</script>

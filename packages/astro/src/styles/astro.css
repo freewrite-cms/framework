@@ -263,3 +263,82 @@ html:not(.dark) .fw-shell-brand-logo--dark {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
+/* ── Page actions: "Copy Markdown" and "Open" under a doc page's title ────
+   (PageActions.astro; the framework's widgets.css draws the fw-page-action*
+   parts). The menu is in the HTML, hidden until opened. */
+
+.fw-page-actions > .fw-page-action-row {
+  margin-top: var(--fw-space-1);
+}
+
+.fw-page-action-menu[hidden] {
+  display: none;
+}
+
+.fw-glyph {
+  display: inline-flex;
+}
+
+/* Each icon slot holds its glyph and a check; the check shows while "Copied" does. */
+.fw-page-action-icon > .fw-glyph + .fw-glyph,
+.fw-page-action-menu-icon > .fw-glyph + .fw-glyph,
+[data-copied='true'] > .fw-page-action-icon > .fw-glyph:first-child,
+[data-copied='true'] > .fw-page-action-menu-icon > .fw-glyph:first-child {
+  display: none;
+}
+
+[data-copied='true'] > .fw-page-action-icon > .fw-glyph + .fw-glyph,
+[data-copied='true'] > .fw-page-action-menu-icon > .fw-glyph + .fw-glyph {
+  display: inline-flex;
+  color: var(--fw-primary);
+}
+
+/* ── Code blocks: the Copy button (the `codeCopy` option, client/code-copy.ts) ── */
+
+.fw-code {
+  position: relative;
+}
+
+.fw-code-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--fw-border);
+  border-radius: var(--fw-radius-sm);
+  background: var(--fw-card);
+  color: var(--fw-muted);
+  font: 500 0.75rem/1.2 var(--fw-font);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.fw-code:hover .fw-code-copy,
+.fw-code-copy:focus-visible,
+.fw-code-copy[data-copied='true'] {
+  opacity: 1;
+}
+
+.fw-code-copy:hover {
+  color: var(--fw-fg);
+  border-color: var(--fw-border-strong);
+}
+
+.fw-code-copy:focus-visible {
+  outline: none;
+  box-shadow: var(--fw-ring);
+}
+
+@media (hover: none) {
+  .fw-code-copy {
+    opacity: 1;
+  }
+}
+
+/* ── API Reference landing page: the spec's description, as Markdown ───── */
+
+.fw-apiref-overview {
+  margin-top: var(--fw-space-4);
+}

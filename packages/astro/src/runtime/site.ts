@@ -25,6 +25,8 @@ export interface ApiReference {
   slug: string;
   model: OpenApiModel;
   tree: OpenApiNavTree;
+  /** The dereferenced spec, for each operation's Markdown copy. */
+  document: Record<string, unknown>;
 }
 
 export interface Site {
@@ -78,7 +80,7 @@ async function loadApi(docs: DocsConfig): Promise<ApiReference | null> {
   for (const group of tree.tagGroups) {
     for (const op of group.operations) op.operationId = ids.get(`${op.method} ${op.path}`) ?? op.operationId;
   }
-  return { tab, slug, model, tree };
+  return { tab, slug, model, tree, document: schema as Record<string, unknown> };
 }
 
 async function readSite(): Promise<Site> {

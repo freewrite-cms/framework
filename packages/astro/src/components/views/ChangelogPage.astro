@@ -8,6 +8,7 @@ import Layout from '../Layout.astro';
 import PageHeader from '../PageHeader.astro';
 import Prose from '../Prose.astro';
 import { changelogAnchors, versionLabel } from '../../runtime/changelog';
+import { CHANGELOG_PATH } from '../../runtime/routes';
 import { scopeIds } from '../../runtime/headings';
 import type { Site } from '../../runtime/site';
 
@@ -33,7 +34,8 @@ const toc = entries.map(({ entry, anchor }) => ({ depth: 2, text: entry.title, s
   active={{ kind: 'changelog' }}
   sidebar={null}
   toc={toc}
-  contentType="changelog"
+  kind="changelog"
+  path={CHANGELOG_PATH}
   pageCss={renderer.styles.css}
   diagrams={entries.some(({ html }) => html.includes('data-fw-mermaid'))}
 >

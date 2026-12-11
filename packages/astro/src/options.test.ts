@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { docsRoutePattern, needsReactJsx, normalizeBase, resolveOptions, type HostConfig } from './options';
+import { docsRoutePattern, needsReactJsx, normalizeBase, normalizeSite, resolveOptions, type HostConfig } from './options';
 
 const host: HostConfig = { root: '/site', siteBase: '/', trailingSlash: 'ignore', csp: false };
 
@@ -89,6 +89,93 @@ describe('resolveOptions', () => {
 
   it('carries the CSP settings through', () => {
     expect(resolveOptions({}, { ...host, csp: true, cspAlgorithm: 'SHA-384' })).toMatchObject({ csp: true, cspAlgorithm: 'SHA-384' });
+  });
+
+  it('turns on page actions, .md copies and code copy buttons by default; sitemap and robots.txt off', () => {
+    expect(resolveOptions({}, host)).toMatchObject({
+      site: null,
+      titleTemplate: null,
+      head: null,
+      pageActions: { mcpUrl: null, mcpName: null },
+      markdown: true,
+      codeCopy: true,
+      sitemap: false,
+      robotsTxt: null,
+    });
+  });
+});
+
+describe('site', () => {
+  it('takes an origin, without its trailing slash', () => {
+    expect(resolveOptions({ site: 'https://docs.example.com/' }, host).site).toBe('https://docs.example.com');
+    expect(normalizeSite('http://localhost:4321')).toBe('http://localhost:4321');
+  });
+
+  it('refuses a path, a query or something that isn’t an http(s) URL', () => {
+    expect(() => normalizeSite('https://example.com/docs')).toThrow(/`publicBase`/);
+    expect(() => normalizeSite('https://example.com/?a=1')).toThrow(/origin/);
+    expect(() => normalizeSite('docs.example.com')).toThrow(/absolute URL/);
+    expect(() => normalizeSite('ftp://example.com')).toThrow(/http\(s\)/);
+  });
+
+  it("defaults to the origin of Astro's site when the links are Astro's own", () => {
+    expect(resolveOptions({}, { ...host, site: 'https://www.example.com/app/' }).site).toBe('https://www.example.com');
+  });
+
+  it("doesn't guess it when publicBase maps the docs somewhere else", () => {
+    expect(resolveOptions({ publicBase: '' }, { ...host, site: 'https://www.example.com' }).site).toBeNull();
+    expect(resolveOptions({ publicBase: '', site: 'https://docs.example.com' }, { ...host, site: 'https://www.example.com' }).site).toBe(
+      'https://docs.example.com',
+    );
+  });
+});
+
+describe('titleTemplate and head', () => {
+  it('needs %s in the template', () => {
+    expect(resolveOptions({ titleTemplate: '%s | Docs' }, host).titleTemplate).toBe('%s | Docs');
+    expect(() => resolveOptions({ titleTemplate: 'Docs' }, host)).toThrow(/needs "%s"/);
+  });
+
+  it('resolves the head component against the project root, and only takes .astro files', () => {
+    expect(resolveOptions({ head: './src/DocsHead.astro' }, host).head).toBe(path.resolve('/site', 'src/DocsHead.astro'));
+    expect(() => resolveOptions({ head: './src/head.tsx' }, host)).toThrow(/Astro component/);
+  });
+});
+
+describe('pageActions', () => {
+  it('takes an MCP server, absolute or from the site root', () => {
+    expect(resolveOptions({ pageActions: { mcpUrl: 'https://docs.example.com/api/mcp', mcpName: 'Example' } }, host).pageActions).toEqual({
+      mcpUrl: 'https://docs.example.com/api/mcp',
+      mcpName: 'Example',
+    });
+    expect(resolveOptions({ pageActions: { mcpUrl: '/api/mcp' } }, host).pageActions?.mcpUrl).toBe('/api/mcp');
+    expect(() => resolveOptions({ pageActions: { mcpUrl: 'api/mcp' } }, host)).toThrow(/mcpUrl/);
+  });
+
+  it('turns off', () => {
+    expect(resolveOptions({ pageActions: false }, host).pageActions).toBeNull();
+  });
+});
+
+describe('sitemap and robots.txt', () => {
+  const site = 'https://docs.example.com';
+
+  it('need site for the sitemap', () => {
+    expect(() => resolveOptions({ sitemap: true }, host)).toThrow(/needs `site`/);
+    expect(resolveOptions({ sitemap: true, site }, host).sitemap).toBe(true);
+  });
+
+  it('take disallowed paths for robots.txt', () => {
+    expect(resolveOptions({ robotsTxt: true }, host).robotsTxt).toEqual({ disallow: [] });
+    expect(resolveOptions({ robotsTxt: { disallow: ['/api/'] } }, host).robotsTxt).toEqual({ disallow: ['/api/'] });
+    expect(() => resolveOptions({ robotsTxt: { disallow: ['api/'] } }, host)).toThrow(/start with "\/"/);
+  });
+
+  it('are refused, like the other docs routes, without docs', () => {
+    for (const key of ['pageActions', 'markdown', 'sitemap', 'robotsTxt'] as const) {
+      expect(() => resolveOptions({ docs: false, [key]: true }, host)).toThrow(new RegExp(`\`${key}\` needs docs pages`));
+    }
+    expect(resolveOptions({ docs: false }, host)).toMatchObject({ pageActions: null, markdown: false, sitemap: false, robotsTxt: null });
   });
 });
 

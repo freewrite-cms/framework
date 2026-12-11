@@ -3,6 +3,50 @@
 Versions track `packages/astro/package.json`. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+Needs `@inkform/framework` with the `./ai-tools`, `./ai-tool-icons` and
+`./glyphs` exports (0.9.0).
+
+### Added
+
+- `site` option: the origin readers reach the docs at
+  (`'https://docs.example.com'`), for docs on another host than Astro's
+  `site`. It drives the canonical link and `og:url` on every page, absolute
+  links in `llms.txt`, the page actions' prompts and the sitemap. Without it,
+  the origin of Astro's `site` is used while `publicBase` is left at its
+  default.
+- Every docs page prints its Open Graph tags (`og:type`, `og:site_name`,
+  `og:title`, `og:description`, `og:url`), `twitter:card`, and a
+  `<link rel="alternate" type="text/markdown">` to its Markdown copy.
+- `titleTemplate` option: the `<title>` of a docs page, `%s` being the page's
+  title. Default `'%s · <docs.json name>'`, as before.
+- `head` option: an Astro component that prints the docs pages' `<head>`
+  metadata in place of Inkform's, with the page's details as props
+  (`HeadProps`, exported as a type). Render
+  `@inkform/astro/components/Head.astro`, a new export, in it to keep
+  Inkform's tags and add your own, or a script that runs on docs pages only.
+- Page actions (`pageActions`, on by default): "Copy Markdown" and the "Open"
+  menu under each doc page's title, as in the Next.js themes, rendered at
+  build time from the framework's AI-tool registry. `{ mcpUrl, mcpName }` adds
+  "Open in Cursor" and "Open in VS Code".
+- Markdown copies (`markdown`, on by default): every doc page, API operation,
+  blog post and changelog entry at its URL plus `.md` (`<base>/index.md` for
+  the home).
+- A Copy button on the code blocks of docs pages (`codeCopy`, on by default).
+  Code inside `[data-fw-no-copy]` is left alone.
+- `sitemap` and `robotsTxt` options: `<base>/sitemap.xml` with every page on
+  `site`, and `<base>/robots.txt` naming it, for docs on their own host. Both
+  off by default.
+
+### Changed
+
+- The API Reference renders the spec's `info.description` as Markdown
+  (CommonMark, as OpenAPI defines it) instead of one plain paragraph, and its
+  meta description is the first paragraph as plain text. An operation page's
+  meta description is plain text too. A description that isn't valid MDX is
+  shown as text, with a warning.
+
 ## [0.3.0] — 2026-12-08
 
 ### Added

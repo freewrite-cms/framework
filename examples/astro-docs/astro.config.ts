@@ -20,6 +20,10 @@ export default defineConfig({
       customCss: ['./src/styles/docs.css'],
       // "Built with Inkform" under each page. Off unless a site turns it on.
       credits: true,
+      // <title>s read "Quickstart · Inkform on Astro docs".
+      titleTemplate: '%s · Inkform on Astro docs',
+      // Inkform's <head> tags plus the site's own, and a docs-only script.
+      head: './src/docs/DocsHead.astro',
     }),
   ],
   // This site has no Markdown pages of its own. Docs code blocks are
