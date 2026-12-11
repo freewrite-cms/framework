@@ -6,6 +6,8 @@ track `packages/framework`'s own `package.json`.
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-11
+
 ### Added
 
 - Subpath exports for hosts that render page actions without React state:

@@ -3,10 +3,10 @@
 Versions track `packages/astro/package.json`. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.4.0] — 2026-12-11
 
-Needs `@inkform/framework` with the `./ai-tools`, `./ai-tool-icons` and
-`./glyphs` exports (0.9.0).
+Needs `@inkform/framework` 0.9.0, for its `./ai-tools`, `./ai-tool-icons` and
+`./glyphs` exports. The dependency range is `^0.9.0`.
 
 ### Added
 
