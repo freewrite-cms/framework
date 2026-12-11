@@ -11,7 +11,8 @@
  *   Cursor`, `Open in VS Code`). Opens as a link.
  * - `command` — a local CLI tool; clicking copies a terminal command the
  *   reader pastes into their own shell (`opencode run "…"`, `claude "…"`,
- *   `codex exec "…"`, `agy -p "…"`).
+ *   `codex exec "…"`, `agy -p "…"`): the prompt is one double-quoted
+ *   argument.
  *   Used where a reliable deep link doesn't exist (e.g. claude-code's
  *   `claude-cli://` being stripped on some hosts).
  */
@@ -29,7 +30,7 @@ export type AiToolId =
   | 'perplexity'
   | 'grok';
 
-interface PromptTool {
+export interface PromptTool {
   kind: 'prompt';
   id: AiToolId;
   label: string;
@@ -41,7 +42,7 @@ interface PromptTool {
   extra?: Record<string, string>;
 }
 
-interface McpTool {
+export interface McpTool {
   kind: 'mcp';
   id: AiToolId;
   label: string;
@@ -49,11 +50,14 @@ interface McpTool {
   format: 'cursor' | 'vscode';
 }
 
-interface CommandTool {
+export interface CommandTool {
   kind: 'command';
   id: AiToolId;
   label: string;
-  /** Terminal command to copy; `{prompt}` is replaced with the quoted prompt. */
+  /**
+   * Terminal command to copy. `{prompt}` is replaced with the prompt, escaped
+   * for the double quotes the template puts around it: `claude "{prompt}"`.
+   */
   command: string;
 }
 
@@ -62,6 +66,20 @@ export type AiTool = PromptTool | McpTool | CommandTool;
 /** The prompt every tool receives — read the page, ask about it. */
 export function buildPrompt(pageUrl: string): string {
   return `Read ${pageUrl} and help me understand it`;
+}
+
+/**
+ * `text` as the inside of a double-quoted POSIX shell argument: `\`, `"`, `$`
+ * and backticks are escaped, so a URL with any of them reaches the tool as
+ * written instead of being expanded by the reader's shell.
+ */
+export function escapeDoubleQuoted(text: string): string {
+  return text.replace(/[\\"$`]/g, '\\$&');
+}
+
+/** A `command` tool's terminal command for one page: `claude "Read https://… and help me understand it"`. */
+export function buildCommand(tool: CommandTool, pageUrl: string): string {
+  return tool.command.replace('{prompt}', escapeDoubleQuoted(buildPrompt(pageUrl)));
 }
 
 export const AI_TOOLS: AiTool[] = [
@@ -136,10 +154,7 @@ export function buildAiToolAction(tool: AiTool, options: BuildAiToolHrefOptions)
   }
   if (tool.kind === 'command') {
     if (!options.pageUrl) return null;
-    return {
-      type: 'command',
-      command: tool.command.replace('{prompt}', JSON.stringify(buildPrompt(options.pageUrl))),
-    };
+    return { type: 'command', command: buildCommand(tool, options.pageUrl) };
   }
   if (!options.pageUrl) return null;
   const url = new URL(tool.base);

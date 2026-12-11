@@ -96,6 +96,9 @@ Content lives under `content/{docs,blog,changelog}` (override the root with
 | `./search-dialog` | `<SearchDialog>` — Pagefind-backed Cmd-K palette, `?q=` URL sync |
 | `./pagefind-highlight` | `<PagefindHighlightMount>` — highlights + scrolls to `?q=` terms on the destination page (already mounted by `<DocsShell>`; exposed for hosts with a custom shell) |
 | `./ask-ai` | `<AskAi>` (feature-flagged AI assistant) |
+| `./page-actions` · `./ai-tool-menu` | `<PageActions>` ("Copy Markdown" and the "Open" menu), `<AiToolMenu>` |
+| `./ai-tools` | the AI-tool registry behind both: `AI_TOOLS`, `buildAiToolAction`, `buildPrompt`, `buildCommand` — pure, React-free, for hosts that render their own menu |
+| `./ai-tool-icons` · `./glyphs` | `defaultAiToolIcons` (monochrome brand marks per tool) and the small stroke glyphs (`CopyGlyph`, `CheckGlyph`, `ExternalGlyph`, `TextGlyph`, …) those menus draw |
 | `./theme-toggle` | `<ThemeToggle>` |
 | `./styles.css` | base structural CSS + design-token defaults |
 | `./prose.css` | MDX content styles only (`.fw-prose` + the component kit), no global reset, for hosts with their own layout |
