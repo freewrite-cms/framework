@@ -348,3 +348,102 @@ test.describe('client bundle', () => {
     expect(scripts.some(isReact)).toBe(true);
   });
 });
+
+test.describe('page actions and Markdown copies', () => {
+  test.beforeEach(async ({ context, baseURL }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
+  });
+
+  const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+
+  test('every page has a Markdown copy at its URL plus .md', async ({ request }) => {
+    expect(await (await request.get('/docs/index.md')).text()).toMatch(/^# Introduction\n/);
+    expect(await (await request.get('/docs/quickstart.md')).text()).toMatch(/^# Quickstart\n/);
+    expect(await (await request.get('/docs/api-reference/operations/create-plant.md')).text()).toContain('`POST /plants`');
+    expect(await (await request.get('/docs/blog/hello-astro.md')).text()).toMatch(/^# Inkform on Astro\n/);
+    expect(await (await request.get('/docs/changelog/v0-1-0.md')).text()).toMatch(/^# The Astro integration\n/);
+  });
+
+  test('Copy Markdown copies the page’s .md copy', async ({ page }) => {
+    await page.goto('/docs/quickstart');
+    const button = page.locator('[data-fw-copy-markdown]');
+    await expect(button).toHaveText(/Copy Markdown/);
+    await button.click();
+    await expect(button.locator('.fw-page-action-label-active')).toHaveText('Copied Markdown');
+    expect(await clipboard(page)).toMatch(/^# Quickstart\n/);
+  });
+
+  test('the Open menu links the page to AI tools and closes on Escape', async ({ page }) => {
+    await page.goto('/docs/quickstart');
+    const trigger = page.locator('[data-fw-open-menu] > button');
+    const menu = page.getByRole('menu', { name: 'Open' });
+    await expect(menu).toBeHidden();
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(menu.getByRole('menuitem', { name: 'View as Markdown' })).toHaveAttribute('href', '/docs/quickstart.md');
+    // No `site` in this example, so the page's URL comes from the address bar.
+    const pageUrl = `${new URL(page.url()).origin}/docs/quickstart`;
+    const claude = await menu.getByRole('menuitem', { name: 'Ask Claude' }).getAttribute('href');
+    expect(new URL(claude ?? '').searchParams.get('q')).toBe(`Read ${pageUrl} and help me understand it`);
+    // No MCP server named, so no editor installs.
+    await expect(menu.getByRole('menuitem', { name: /Cursor|VS Code/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+
+  test('a command row copies its command with the prompt quoted once', async ({ page }) => {
+    await page.goto('/docs/quickstart');
+    await page.locator('[data-fw-open-menu] > button').click();
+    const row = page.locator('[data-fw-ai-tool="claude-code"]');
+    await row.click();
+    await expect(row.locator('.fw-page-action-menu-label')).toHaveText('Copied command');
+    const pageUrl = `${new URL(page.url()).origin}/docs/quickstart`;
+    expect(await clipboard(page)).toBe(`claude "Read ${pageUrl} and help me understand it"`);
+  });
+
+  test('API Reference pages have no page actions', async ({ page }) => {
+    await page.goto('/docs/api-reference/operations/list-plants');
+    await expect(page.locator('main h1').first()).toBeVisible();
+    await expect(page.locator('[data-fw-page-actions]')).toHaveCount(0);
+  });
+
+  test('code blocks get a Copy button that copies their code', async ({ page }) => {
+    await page.goto('/docs/essentials/code-blocks');
+    const block = page.locator('.fw-prose .fw-code').first();
+    await block.hover();
+    const button = block.locator('.fw-code-copy');
+    await expect(button).toHaveAttribute('aria-label', 'Copy code');
+    await button.click();
+    await expect(button).toHaveText('Copied');
+    expect(await clipboard(page)).toBe('export function greet(name) {\n  return `Hello, ${name}!`;\n}');
+  });
+});
+
+test.describe('head', () => {
+  test('titles follow titleTemplate, and pages link their Markdown copy', async ({ page }) => {
+    await page.goto('/docs/quickstart');
+    await expect(page).toHaveTitle('Quickstart · Inkform on Astro docs');
+    await expect(page.locator('link[rel="alternate"][type="text/markdown"]')).toHaveAttribute('href', '/docs/quickstart.md');
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Quickstart');
+    // No `site`, so no canonical link.
+    await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
+  });
+
+  test('the site’s head component adds its tags and a script, on docs pages only', async ({ page }) => {
+    await page.goto('/docs/api-reference/operations/list-plants');
+    await expect(page.locator('meta[name="docs-page-kind"]')).toHaveAttribute('content', 'api-operation');
+    await expect(page.locator('html')).toHaveAttribute('data-docs-head', 'ready');
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Host site' })).toBeVisible();
+    await expect(page.locator('meta[name="docs-page-kind"]')).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-docs-head', 'ready');
+  });
+
+  test('the API Reference renders its description as Markdown, and describes itself in plain text', async ({ page }) => {
+    await page.goto('/docs/api-reference');
+    await expect(page.locator('.fw-apiref-overview code')).toHaveText('openapi.json');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^A tiny example API .* Replace openapi\.json with your own spec/);
+  });
+});

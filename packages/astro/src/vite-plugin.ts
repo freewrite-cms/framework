@@ -9,6 +9,8 @@
  *   never resolves (or needs) the `mermaid` package.
  * - `virtual:@inkform/astro/components`: the site's `components` module as a
  *   namespace object, or an empty one without the option.
+ * - `virtual:@inkform/astro/head`: the component that prints a docs page's
+ *   metadata, the site's from the `head` option or Inkform's Head.astro.
  */
 
 import path from 'node:path';
@@ -21,7 +23,8 @@ export const VIRTUAL_CONFIG = 'virtual:@inkform/astro/config';
 export const VIRTUAL_USER_CSS = 'virtual:@inkform/astro/user-css';
 export const VIRTUAL_MERMAID = 'virtual:@inkform/astro/mermaid';
 export const VIRTUAL_COMPONENTS = 'virtual:@inkform/astro/components';
-const VIRTUAL_IDS = new Set([VIRTUAL_CONFIG, VIRTUAL_USER_CSS, VIRTUAL_MERMAID, VIRTUAL_COMPONENTS]);
+export const VIRTUAL_HEAD = 'virtual:@inkform/astro/head';
+const VIRTUAL_IDS = new Set([VIRTUAL_CONFIG, VIRTUAL_USER_CSS, VIRTUAL_MERMAID, VIRTUAL_COMPONENTS, VIRTUAL_HEAD]);
 
 export interface VitePluginInput {
   options: ResolvedOptions;
@@ -29,12 +32,14 @@ export interface VitePluginInput {
   css: string[];
   /** Absolute path of client/mermaid.ts. */
   mermaidClient: string;
+  /** Absolute path of components/Head.astro, used when the `head` option is unset. */
+  headComponent: string;
 }
 
 /** Normalized for a JS import specifier on any OS. */
 const importPath = (file: string) => JSON.stringify(file.split(path.sep).join('/'));
 
-export function virtualModuleSource(id: string, { options, css, mermaidClient }: VitePluginInput): string | undefined {
+export function virtualModuleSource(id: string, { options, css, mermaidClient, headComponent }: VitePluginInput): string | undefined {
   switch (id) {
     case VIRTUAL_CONFIG:
       return `export default ${JSON.stringify(options)};`;
@@ -48,6 +53,8 @@ export function virtualModuleSource(id: string, { options, css, mermaidClient }:
       return options.components
         ? `import * as components from ${importPath(options.components)};\nexport default components;`
         : 'export default {};';
+    case VIRTUAL_HEAD:
+      return `export { default } from ${importPath(options.head ?? headComponent)};`;
     default:
       return undefined;
   }

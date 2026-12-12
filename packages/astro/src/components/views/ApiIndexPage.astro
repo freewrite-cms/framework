@@ -1,6 +1,13 @@
 ---
-/** The API Reference landing page: the spec's title and description, then every operation by tag. */
+/**
+ * The API Reference landing page: the spec's title, its description rendered
+ * as Markdown (CommonMark, as OpenAPI defines it), then every operation by
+ * tag. The page's meta description is the description's first paragraph as
+ * plain text.
+ */
 import Layout from '../Layout.astro';
+import Prose from '../Prose.astro';
+import { plainDescription } from '../../runtime/head';
 import { apiSidebar } from '../../runtime/nav';
 import { operationPath } from '../../runtime/routes';
 import type { Site, ApiReference } from '../../runtime/site';
@@ -13,16 +20,36 @@ export interface Props {
 const { site, api } = Astro.props;
 const { info } = api.model;
 const tagDescriptions = new Map(api.model.tags.map((t) => [t.name, t.description]));
+
+// The description goes through the MDX pipeline like a docs page, so it gets
+// GFM tables, code highlighting and the kit. Markdown that isn't valid MDX
+// (a bare `{` or `<br>`) falls back to its text, as one paragraph per block.
+const renderer = site.renderer();
+let overview: string | null = null;
+let overviewText: string[] = [];
+if (info.description) {
+  try {
+    overview = await renderer.mdx(info.description);
+  } catch (error) {
+    console.warn(
+      `[@inkform/astro] The API description in "${api.tab.openapi}" isn't valid MDX, so it's shown as plain text: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    overviewText = info.description.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  }
+}
 ---
 
 <Layout
   site={site}
   title={api.tab.tab}
-  description={info.description}
+  description={plainDescription(info.description)}
+  kind="api-index"
+  path={api.slug}
   active={{ kind: 'api' }}
   sidebar={apiSidebar(api.tree, api.slug, null, site.link)}
   sidebarTitle={api.tab.tab}
-  contentType="api"
+  pageCss={renderer.styles.css}
+  diagrams={overview?.includes('data-fw-mermaid') ?? false}
 >
   <div class="fw-apiref">
     <div class="fw-apiref-header">
@@ -31,7 +58,8 @@ const tagDescriptions = new Map(api.model.tags.map((t) => [t.name, t.description
         <h1 class="fw-apiref-title">{info.title}</h1>
       </div>
       {info.version ? <p class="fw-page-meta">Version {info.version}</p> : null}
-      {info.description ? <p class="fw-apiref-desc">{info.description}</p> : null}
+      {overview ? <div class="fw-apiref-overview"><Prose html={overview} /></div> : null}
+      {overviewText.map((paragraph) => <p class="fw-apiref-desc">{paragraph}</p>)}
     </div>
   </div>
   {

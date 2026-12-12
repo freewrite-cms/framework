@@ -6,6 +6,25 @@ track `packages/framework`'s own `package.json`.
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-11
+
+### Added
+
+- Subpath exports for hosts that render page actions without React state:
+  `./ai-tools` (`AI_TOOLS`, `buildAiToolAction`, `buildPrompt`, and the new
+  `buildCommand` and `escapeDoubleQuoted`), `./ai-tool-icons`
+  (`defaultAiToolIcons`) and `./glyphs` (`CopyGlyph`, `CheckGlyph`,
+  `ExternalGlyph`, `TextGlyph`, …). `@inkform/astro` builds its page actions
+  from them.
+
+### Fixed
+
+- The copy-a-command rows of `<PageActions>` and `<AiToolMenu>` copied the
+  prompt in two pairs of quotes (`claude ""Read …""`), so the shell handed the
+  tool each word of the prompt as its own argument. The prompt is now one
+  double-quoted argument (`claude "Read … and help me understand
+  it"`), with `\`, `"`, `$` and backticks escaped.
+
 ## [0.8.0] — 2026-10-23
 
 ### Added

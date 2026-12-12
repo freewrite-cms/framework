@@ -26,7 +26,8 @@ const meta = [post.date, `${post.readingTime} min read`, post.author].filter(Boo
   description={post.description}
   active={{ kind: 'blog' }}
   sidebar={null}
-  contentType="blog"
+  kind="blog-post"
+  path={`${BLOG_PATH}/${slug}`}
   pageCss={renderer.styles.css}
   diagrams={html.includes('data-fw-mermaid')}
 >

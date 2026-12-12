@@ -7,8 +7,9 @@
  *
  * Adds prerendered routes under `base` only: docs pages from docs.json + MDX,
  * the API Reference from the OpenAPI tab, blog and changelog when those
- * folders have entries, and llms.txt / llms-full.txt. After `astro build` it
- * indexes the docs pages with Pagefind.
+ * folders have entries, every page as Markdown (`<path>.md`), llms.txt /
+ * llms-full.txt, and, when asked, sitemap.xml and robots.txt. After
+ * `astro build` it indexes the docs pages with Pagefind.
  *
  * With `docs: false` it adds no routes: the site lists and renders blog posts
  * in its own pages through `@inkform/astro/blog` and the `Content` component.
@@ -29,7 +30,8 @@ import {
 import { buildSearchIndex } from './search-index';
 import { inkformVitePlugin } from './vite-plugin';
 
-export type { InkformOptions, ResolvedOptions } from './options';
+export type { InkformOptions, PageActionsOptions, ResolvedOptions } from './options';
+export type { HeadOperation, HeadProps } from './runtime/head';
 
 const PACKAGE = '@inkform/astro';
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -54,6 +56,7 @@ export default function inkform(options: InkformOptions = {}): AstroIntegration 
           trailingSlash: config.trailingSlash,
           csp: Boolean(config.security?.csp),
           cspAlgorithm: typeof config.security?.csp === 'object' ? config.security.csp.algorithm : undefined,
+          site: config.site,
         });
 
         const docsJson = path.join(resolved.contentRoot, 'docs', 'docs.json');
@@ -73,6 +76,9 @@ export default function inkform(options: InkformOptions = {}): AstroIntegration 
         if (resolved.components && !existsSync(resolved.components)) {
           throw new InkformOptionsError(`${PACKAGE}: the \`components\` module was not found: ${resolved.components}`);
         }
+        if (resolved.head && !existsSync(resolved.head)) {
+          throw new InkformOptionsError(`${PACKAGE}: the \`head\` component was not found: ${resolved.head}`);
+        }
 
         // Without docs the site renders posts in its own pages (see ./blog.ts),
         // so nothing is mounted.
@@ -83,13 +89,14 @@ export default function inkform(options: InkformOptions = {}): AstroIntegration 
             prerender: true,
           });
         }
+        const file = (pattern: string, entrypoint: string) =>
+          injectRoute({ pattern: `${resolved.base}/${pattern}`, entrypoint: srcFile('routes', entrypoint), prerender: true });
+        if (resolved.markdown) file('[...slug].md', 'markdown.ts');
+        if (resolved.sitemap) file('sitemap.xml', 'sitemap.xml.ts');
+        if (resolved.robotsTxt) file('robots.txt', 'robots.txt.ts');
         if (resolved.llmsTxt) {
-          injectRoute({ pattern: `${resolved.base}/llms.txt`, entrypoint: srcFile('routes', 'llms.txt.ts'), prerender: true });
-          injectRoute({
-            pattern: `${resolved.base}/llms-full.txt`,
-            entrypoint: srcFile('routes', 'llms-full.txt.ts'),
-            prerender: true,
-          });
+          file('llms.txt', 'llms.txt.ts');
+          file('llms-full.txt', 'llms-full.txt.ts');
         }
 
         const viteOxc = config.vite?.oxc;
@@ -97,7 +104,14 @@ export default function inkform(options: InkformOptions = {}): AstroIntegration 
 
         updateConfig({
           vite: {
-            plugins: [inkformVitePlugin({ options: resolved, css, mermaidClient: srcFile('client', 'mermaid.ts') })],
+            plugins: [
+              inkformVitePlugin({
+                options: resolved,
+                css,
+                mermaidClient: srcFile('client', 'mermaid.ts'),
+                headComponent: srcFile('components', 'Head.astro'),
+              }),
+            ],
             // A JSX components module in a site with no UI integration: compile
             // its JSX for React, which renders it at build time.
             ...(reactJsx ? { oxc: { jsx: { runtime: 'automatic' as const, importSource: 'react' } } } : {}),

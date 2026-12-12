@@ -1,0 +1,87 @@
+---
+/**
+ * "Copy Markdown" and the "Open" menu under a doc page's title, in the markup
+ * and `fw-page-action*` classes of @inkform/framework's <PageActions>, so the
+ * framework's styles draw them. The menu is rendered here, at build time;
+ * ../client/page-actions.ts copies, opens and closes, and fills in the AI
+ * tools' links from the page's URL when the `site` option isn't set.
+ */
+import config from 'virtual:@inkform/astro/config';
+import { absoluteUrl, markdownHref } from '../runtime/head';
+import { pageActionIcons, pageActionRows } from '../runtime/page-actions';
+import type { Site } from '../runtime/site';
+
+export interface Props {
+  site: Site;
+  /** The page's path below the docs base. */
+  path: string;
+}
+
+const { site, path } = Astro.props;
+const options = config.pageActions;
+const origin = config.site;
+const markdownUrl = config.markdown ? markdownHref(site.link, path) : null;
+const mcpUrl = options?.mcpUrl ? (absoluteUrl(origin, options.mcpUrl) ?? options.mcpUrl) : null;
+const mcpName = options?.mcpName ?? site.config.name;
+const rows = pageActionRows({ pageUrl: absoluteUrl(origin, site.link(path)), markdownUrl, mcpUrl, mcpName });
+const columns = [rows.filter((r) => r.group === 'web'), rows.filter((r) => r.group === 'local')].filter((c) => c.length > 0);
+const icons = pageActionIcons();
+---
+
+<div class="fw-page-action-row" data-fw-page-actions data-fw-mcp-url={mcpUrl ?? undefined} data-fw-mcp-name={mcpName} data-pagefind-ignore="all">
+  {
+    markdownUrl ? (
+      <button type="button" class="fw-page-action" data-fw-copy-markdown={markdownUrl} title="Copy Markdown">
+        <span class="fw-page-action-icon" aria-hidden="true">
+          <Fragment set:html={icons.copy} />
+          <Fragment set:html={icons.check} />
+        </span>
+        <span class="fw-page-action-label">
+          <span class="fw-page-action-label-reserve" aria-hidden="true">
+            Copied Markdown
+          </span>
+          <span class="fw-page-action-label-active">Copy Markdown</span>
+        </span>
+      </button>
+    ) : null
+  }
+  <div class="fw-page-action-group" data-fw-open-menu>
+    <button type="button" class="fw-page-action" aria-expanded="false" aria-haspopup="menu" aria-controls="fw-page-action-menu" title="Open">
+      <span class="fw-page-action-label">Open</span>
+      <svg class="fw-page-action-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 9 6 6 6-6"></path>
+      </svg>
+    </button>
+    <div class="fw-page-action-menu" id="fw-page-action-menu" role="menu" aria-label="Open" hidden>
+      {
+        columns.map((items) => (
+          <div class="fw-page-action-menu-col" role="none">
+            {items.map((row) =>
+              row.type === 'command' ? (
+                <button type="button" role="menuitem" class="fw-page-action-menu-item" data-fw-ai-tool={row.id} data-fw-command={row.value ?? undefined}>
+                  <span class="fw-page-action-menu-icon" aria-hidden="true">
+                    <Fragment set:html={icons.row(row)} />
+                    <Fragment set:html={icons.check} />
+                  </span>
+                  <span class="fw-page-action-menu-label">{row.label}</span>
+                </button>
+              ) : (
+                <a role="menuitem" class="fw-page-action-menu-item" data-fw-ai-tool={row.id === 'markdown' ? undefined : row.id} href={row.value ?? undefined} target="_blank" rel="noreferrer noopener">
+                  <span class="fw-page-action-menu-icon" aria-hidden="true">
+                    <Fragment set:html={icons.row(row)} />
+                  </span>
+                  <span class="fw-page-action-menu-label">{row.label}</span>
+                </a>
+              ),
+            )}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</div>
+
+<script>
+  import { initPageActions } from '../client/page-actions';
+  initPageActions();
+</script>

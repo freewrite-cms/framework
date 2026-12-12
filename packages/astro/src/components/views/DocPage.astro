@@ -3,6 +3,7 @@
 import { loadDocPage, stripLeadingH1 } from '@inkform/framework/content';
 import config from 'virtual:@inkform/astro/config';
 import Layout from '../Layout.astro';
+import PageActions from '../PageActions.astro';
 import PageHeader from '../PageHeader.astro';
 import Pagination from '../Pagination.astro';
 import Prose from '../Prose.astro';
@@ -36,11 +37,14 @@ const { prev, next } = docPagination(site.config, page.slug, site.link);
   active={{ kind: 'docs', tab: page.tab }}
   sidebar={docsSidebar(site.config, page.tab, page.slug, site.link, site.href)}
   toc={headingsFromHtml(html)}
-  contentType="doc"
+  kind="doc"
+  path={page.slug}
   pageCss={renderer.styles.css}
   diagrams={html.includes('data-fw-mermaid')}
 >
-  <PageHeader title={page.title} description={description} trail={docBreadcrumbs(site.config, page, site.link)} />
+  <PageHeader title={page.title} description={description} trail={docBreadcrumbs(site.config, page, site.link)}>
+    {config.pageActions ? <PageActions site={site} path={page.slug} /> : null}
+  </PageHeader>
   <Prose html={html} />
   <Pagination prev={prev} next={next} />
 </Layout>
